@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VAPMS - Vehicle Access Pass Management System</title>
+    <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/react.production.min.js"></script>
+    <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/react-dom.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/recharts/2.10.0/Recharts.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif; background: #f5f5f5; color: #1a1a1a; }
+        html { --surface-0: #f5f5f5; --surface-1: #fafafa; --surface-2: #ffffff; --text-primary: #1a1a1a; --text-secondary: #666666; --text-muted: #999999; --border: #e5e5e5; --fill-accent: #2563eb; --on-accent: #ffffff; --fill-success: #10b981; --on-success: #ffffff; --fill-danger: #ef4444; --on-danger: #ffffff; --fill-warning: #f59e0b; --text-warning: #b45309; --text-success: #065f46; --text-danger: #7f1d1d; --text-accent: #1e40af; --bg-accent: #dbeafe; --bg-success: #d1fae5; --bg-danger: #fee2e2; --bg-warning: #fef3c7; --radius: 8px; }
+        @media (prefers-color-scheme: dark) {
+            html { --surface-0: #0f0f0f; --surface-1: #1a1a1a; --surface-2: #262626; --text-primary: #ffffff; --text-secondary: #a0a0a0; --text-muted: #606060; --border: #333333; --fill-accent: #3b82f6; --bg-accent: #1e3a8a; --bg-success: #065f46; --bg-danger: #7f1d1d; --bg-warning: #78350f; }
+        }
+        a { color: var(--fill-accent); text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        .container { display: flex; min-height: 100vh; background: var(--surface-0); }
+        .sidebar { width: 240px; background: var(--surface-1); border-right: 1px solid var(--border); padding: 1.5rem 0; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
+        .sidebar-header { padding: 0 1.5rem; margin-bottom: 2rem; }
+        .sidebar-header h1 { font-size: 16px; font-weight: 600; }
+        .sidebar-header p { font-size: 12px; color: var(--text-secondary); margin: 0.5rem 0 0; }
+        .sidebar-nav { flex: 1; }
+        .sidebar-nav button { width: 100%; padding: 0.75rem 1.5rem; background: transparent; border: none; text-align: left; cursor: pointer; font-size: 14px; color: var(--text-primary); transition: 0.2s; }
+        .sidebar-nav button:hover { background: var(--surface-2); }
+        .sidebar-nav button.active { background: var(--bg-accent); color: var(--text-accent); font-weight: 500; }
+        .sidebar-footer { padding: 1.5rem; border-top: 1px solid var(--border); }
+        .sidebar-footer button { width: 100%; padding: 0.75rem; background: var(--fill-danger); color: var(--on-danger); border: none; border-radius: var(--radius); cursor: pointer; font-weight: 500; }
+        .main-content { flex: 1; padding: 2rem; overflow-y: auto; }
+        .page { display: none; }
+        .page.active { display: block; }
+        h1 { font-size: 22px; font-weight: 600; margin-bottom: 1.5rem; }
+        h2 { font-size: 16px; font-weight: 600; margin-bottom: 1rem; }
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 2rem; }
+        .kpi-card { padding: 1rem; border-radius: var(--radius); }
+        .kpi-card.accent { background: var(--bg-accent); color: var(--text-accent); }
+        .kpi-card.success { background: var(--bg-success); color: var(--text-success); }
+        .kpi-card.warning { background: var(--bg-warning); color: var(--text-warning); }
+        .kpi-card.danger { background: var(--bg-danger); color: var(--text-danger); }
+        .kpi-label { font-size: 12px; margin-bottom: 0.5rem; opacity: 0.9; }
+        .kpi-value { font-size: 24px; font-weight: 600; }
+        .card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; margin-bottom: 1.5rem; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+        .chart-container { height: 250px; margin: 1rem 0; }
+        .filter-buttons { display: flex; gap: 12px; margin-bottom: 1.5rem; }
+        .filter-buttons button { padding: 0.5rem 1rem; background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; font-size: 13px; transition: 0.2s; }
+        .filter-buttons button.active { background: var(--fill-accent); color: var(--on-accent); border-color: var(--fill-accent); }
+        .table-wrapper { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th { padding: 1rem; text-align: left; font-weight: 500; color: var(--text-secondary); border-bottom: 1px solid var(--border); }
+        td { padding: 1rem; border-bottom: 1px solid var(--border); }
+        tr:hover { background: var(--surface-1); }
+        .badge { padding: 0.25rem 0.75rem; border-radius: var(--radius); font-size: 11px; font-weight: 600; display: inline-block; }
+        .badge.success { background: var(--bg-success); color: var(--text-success); }
+        .badge.warning { background: var(--bg-warning); color: var(--text-warning); }
+        .badge.danger { background: var(--bg-danger); color: var(--text-danger); }
+        .button { padding: 0.5rem 1rem; background: var(--fill-accent); color: var(--on-accent); border: none; border-radius: var(--radius); cursor: pointer; font-weight: 500; font-size: 14px; transition: 0.2s; }
+        .button:hover { opacity: 0.9; }
+        .button.secondary { background: transparent; border: 1px solid var(--border); color: var(--text-primary); }
+        .button.danger { background: var(--fill-danger); }
+        .button.success { background: var(--fill-success); }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+        .grid-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; }
+        .driver-avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--fill-accent); color: var(--on-accent); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 16px; }
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+        .modal-overlay.active { display: flex; }
+        .modal { background: var(--surface-2); border-radius: 12px; padding: 2rem; max-width: 500px; width: 90%; }
+        .modal h2 { margin-bottom: 1.5rem; }
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; margin-bottom: 0.5rem; font-weight: 500; font-size: 14px; }
+        .form-group input, .form-group select { width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); font-size: 14px; }
+        .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--fill-accent); box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1); }
+        .login-container { display: flex; align-items: center; justify-content: center; min-height: 100vh; background: var(--surface-0); }
+        .login-card { background: var(--surface-2); padding: 2rem; border-radius: 12px; border: 1px solid var(--border); width: 100%; max-width: 400px; }
+        .login-card h1 { text-align: center; margin-bottom: 1.5rem; font-size: 24px; }
+        .status-badge { display: inline-block; padding: 0.25rem 0.75rem; border-radius: var(--radius); font-size: 12px; font-weight: 600; }
+        .approval-item { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+        .approval-info h3 { margin: 0; font-size: 14px; font-weight: 600; }
+        .approval-info p { margin: 0.5rem 0 0; font-size: 12px; color: var(--text-secondary); }
+        .button-group { display: flex; gap: 8px; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        function VAPMS() {
+            const [currentUser, setCurrentUser] = useState(null);
+            const [currentPage, setCurrentPage] = useState('login');
+            const [vehicles, setVehicles] = useState([
+                { id: 1, number: 'DL01AB1234', type: 'Car', contractor: 'ABC Corp', status: 'Active', docs: 8, expiry: '2025-09-15' },
+                { id: 2, number: 'HR02CD5678', type: 'Truck', contractor: 'XYZ Ltd', status: 'Pending', docs: 5, expiry: '2024-12-30' },
+                { id: 3, number: 'MH03EF9012', type: 'Car', contractor: 'ABC Corp', status: 'Active', docs: 8, expiry: '2025-06-20' },
+                { id: 4, number: 'GJ04GH3456', type: 'Bus', contractor: 'QRS Inc', status: 'Expired', docs: 3, expiry: '2024-08-10' },
+                { id: 5, number: 'KA05IJ7890', type: 'Car', contractor: 'TUV Ltd', status: 'Active', docs: 7, expiry: '2025-11-05' },
+            ]);
+            const [drivers, setDrivers] = useState([
+                { id: 1, name: 'Rajesh Kumar', license: 'DL0120240001', contractor: 'ABC Corp', status: 'Active', docs: 4 },
+                { id: 2, name: 'Priya Singh', license: 'HR0220240002', contractor: 'XYZ Ltd', status: 'Blocked', docs: 3 },
+                { id: 3, name: 'Amit Patel', license: 'GJ0320240003', contractor: 'QRS Inc', status: 'Active', docs: 5 },
+            ]);
+            const [approvals, setApprovals] = useState([
+                { id: 1, type: 'Vehicle', item: 'DL01AB1234', stage: 'Plant HOD', status: 'Pending' },
+                { id: 2, type: 'Driver', item: 'Rajesh Kumar', stage: 'Safety', status: 'Pending' },
+                { id: 3, type: 'Vehicle', item: 'MH03EF9012', stage: 'Traffic Marshal', status: 'Pending' },
+            ]);
+
+            const handleLogin = (email, password) => {
+                const roles = ['Admin', 'Safety', 'HOD', 'Traffic Marshal', 'Security HOD', 'Gate Operator'];
+                setCurrentUser({ email, role: roles[Math.floor(Math.random() * roles.length)] });
+                setCurrentPage('dashboard');
+            };
+
+            const handleLogout = () => {
+                setCurrentUser(null);
+                setCurrentPage('login');
+            };
+
+            if (!currentUser) {
+                return <LoginPage onLogin={handleLogin} />;
+            }
+
+            return (
+                <div className="container">
+                    <Sidebar currentPage={currentPage} setCurrentPage={setCurrentPage} role={currentUser.role} onLogout={handleLogout} user={currentUser} />
+                    <div className="main-content">
+                        <div className={`page ${currentPage === 'dashboard' ? 'active' : ''}`}>
+                            <Dashboard vehicles={vehicles} drivers={drivers} approvals={approvals} />
+                        </div>
+                        <div className={`page ${currentPage === 'vehicles' ? 'active' : ''}`}>
+                            <VehicleManagement vehicles={vehicles} setVehicles={setVehicles} />
+                        </div>
+                        <div className={`page ${currentPage === 'drivers' ? 'active' : ''}`}>
+                            <DriverManagement drivers={drivers} />
+                        </div>
+                        <div className={`page ${currentPage === 'approvals' ? 'active' : ''}`}>
+                            <ApprovalQueue approvals={approvals} setApprovals={setApprovals} />
+                        </div>
+                        <div className={`page ${currentPage === 'qr' ? 'active' : ''}`}>
+                            <QRVerification />
+                        </div>
+                        <div className={`page ${currentPage === 'reports' ? 'active' : ''}`}>
+                            <Reports vehicles={vehicles} drivers={drivers} />
+                        </div>
+                        <div className={`page ${currentPage === 'admin' ? 'active' : ''}`}>
+                            <AdminPanel />
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        function LoginPage({ onLogin }) {
+            const [email, setEmail] = useState('');
+            const [password, setPassword] = useState('');
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                if (email && password) onLogin(email, password);
+            };
+
+            return (
+                <div className="login-container">
+                    <div className="login-card">
+                        <h1>🚗 VAPMS</h1>
+                        <p style={{ textAlign: 'center', color: 'var(--text-secondary)', marginBottom: '1.5rem' }}>Vehicle Access Pass Management System</p>
+                        <form onSubmit={handleSubmit}>
+                            <div className="form-group">
+                                <label>Email</label>
+                                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="user@company.com" required />
+                            </div>
+                            <div className="form-group">
+                                <label>Password</label>
+                                <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required />
+                            </div>
+                            <button type="submit" className="button" style={{ width: '100%' }}>Sign In</button>
+                        </form>
+                        <p style={{ textAlign: 'center', fontSize: '12px', color: 'var(--text-secondary)', marginTop: '1rem' }}>Demo: Use any email/password</p>
+                    </div>
+                </div>
+            );
+        }
+
+        function Sidebar({ currentPage, setCurrentPage, role, onLogout }) {
+            const menuItems = [
+                { id: 'dashboard', label: 'Dashboard' },
+                { id: 'vehicles', label: 'Vehicles' },
+                { id: 'drivers', label: 'Drivers' },
+                { id: 'approvals', label: 'Approvals' },
+                { id: 'qr', label: 'QR Verification' },
+                { id: 'reports', label: 'Reports' },
+                { id: 'admin', label: 'Admin' },
+            ];
+
+            return (
+                <div className="sidebar">
+                    <div className="sidebar-header">
+                        <h1>VAPMS</h1>
+                        <p>{role}</p>
+                    </div>
+                    <nav className="sidebar-nav">
+                        {menuItems.map(item => (
+                            <button key={item.id} className={currentPage === item.id ? 'active' : ''} onClick={() => setCurrentPage(item.id)}>
+                                {item.label}
+                            </button>
+                        ))}
+                    </nav>
+                    <div className="sidebar-footer">
+                        <button onClick={onLogout}>Logout</button>
+                    </div>
+                </div>
+            );
+        }
+
+        function Dashboard({ vehicles, drivers, approvals }) {
+            const activeVehicles = vehicles.filter(v => v.status === 'Active').length;
+            const expiredDocs = vehicles.filter(v => v.status === 'Expired').length;
+
+            return (
+                <div>
+                    <h1>Dashboard</h1>
+                    <div className="kpi-grid">
+                        <div className="kpi-card accent">
+                            <div className="kpi-label">Total Vehicles</div>
+                            <div className="kpi-value">{vehicles.length}</div>
+                        </div>
+                        <div className="kpi-card success">
+                            <div className="kpi-label">Active Passes</div>
+                            <div className="kpi-value">{activeVehicles}</div>
+                        </div>
+                        <div className="kpi-card warning">
+                            <div className="kpi-label">Pending Approvals</div>
+                            <div className="kpi-value">{approvals.length}</div>
+                        </div>
+                        <div className="kpi-card danger">
+                            <div className="kpi-label">Expired Documents</div>
+                            <div className="kpi-value">{expiredDocs}</div>
+                        </div>
+                    </div>
+                    <div className="kpi-grid">
+                        <div className="kpi-card accent">
+                            <div className="kpi-label">Total Drivers</div>
+                            <div className="kpi-value">{drivers.length}</div>
+                        </div>
+                        <div className="kpi-card accent">
+                            <div className="kpi-label">Today Entries</div>
+                            <div className="kpi-value">24</div>
+                        </div>
+                        <div className="kpi-card accent">
+                            <div className="kpi-label">Today Exits</div>
+                            <div className="kpi-value">18</div>
+                        </div>
+                        <div className="kpi-card accent">
+                            <div className="kpi-label">QR Scans Today</div>
+                            <div className="kpi-value">42</div>
+                        </div>
+                    </div>
+                    <div className="card">
+                        <h2>Vehicle Status Overview</h2>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Vehicle</th>
+                                    <th>Type</th>
+                                    <th>Contractor</th>
+                                    <th>Status</th>
+                                    <th>Expiry</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {vehicles.map(v => (
+                                    <tr key={v.id}>
+                                        <td><strong>{v.number}</strong></td>
+                                        <td>{v.type}</td>
+                                        <td>{v.contractor}</td>
+                                        <td><span className={`badge ${v.status.toLowerCase()}`}>{v.status}</span></td>
+                                        <td>{v.expiry}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            );
+        }
+
+        function VehicleManagement({ vehicles, setVehicles }) {
+            const [filter, setFilter] = useState('all');
+            const filtered = filter === 'all' ? vehicles : vehicles.filter(v => v.status.toLowerCase() === filter);
+
+            return (
+                <div>
+                    <div className="card-header">
+                        <h1>Vehicle Management</h1>
+                        <button className="button">+ Register Vehicle</button>
+                    </div>
+                    <div className="filter-buttons">
+                        {['all', 'active', 'pending', 'expired'].map(status => (
+                            <button key={status} className={filter === status ? 'active' : ''} onClick={() => setFilter(status)}>
+                                {status.charAt(0).toUpperCase() + status.slice(1)}
+                            </button>
+                        ))}
+                    </div>
+                    <div className="card">
+                        <div className="table-wrapper">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Vehicle No.</th>
+                                        <th>Type</th>
+                                        <th>Contractor</th>
+                                        <th>Documents</th>
+                                        <th>Expiry</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {filtered.map(v => (
+                                        <tr key={v.id}>
+                                            <td><strong>{v.number}</strong></td>
+                                            <td>{v.type}</td>
+                                            <td>{v.contractor}</td>
+                                            <td>{v.docs}/8</td>
+                                            <td>{v.expiry}</td>
+                                            <td><span className={`badge ${v.status.toLowerCase()}`}>{v.status}</span></td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        function DriverManagement({ drivers }) {
+            return (
+                <div>
+                    <div className="card-header">
+                        <h1>Driver Management</h1>
+                        <button className="button">+ Register Driver</button>
+                    </div>
+                    <div className="grid">
+                        {drivers.map(d => (
+                            <div key={d.id} className="grid-card">
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '1rem' }}>
+                                    <div className="driver-avatar">{d.name[0]}</div>
+                                    <div>
+                                        <h3 style={{ margin: 0, fontSize: '14px', fontWeight: '600' }}>{d.name}</h3>
+                                        <p style={{ margin: '0.25rem 0 0', fontSize: '12px', color: 'var(--text-secondary)' }}>{d.contractor}</p>
+                                    </div>
+                                </div>
+                                <div style={{ fontSize: '12px', marginBottom: '0.75rem' }}>
+                                    <div style={{ color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>License: {d.license}</div>
+                                    <div style={{ color: 'var(--text-secondary)' }}>Documents: {d.docs}/5</div>
+                                </div>
+                                <span className={`badge ${d.status.toLowerCase()}`}>{d.status}</span>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        }
+
+        function ApprovalQueue({ approvals, setApprovals }) {
+            const handleApprove = (id) => {
+                setApprovals(approvals.filter(a => a.id !== id));
+            };
+
+            return (
+                <div>
+                    <h1>Approval Queue</h1>
+                    <div>
+                        {approvals.length === 0 ? (
+                            <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>
+                                <p style={{ color: 'var(--text-secondary)' }}>All approvals have been processed ✓</p>
+                            </div>
+                        ) : (
+                            approvals.map(a => (
+                                <div key={a.id} className="approval-item">
+                                    <div className="approval-info">
+                                        <h3>{a.type}: {a.item}</h3>
+                                        <p>Pending at {a.stage}</p>
+                                    </div>
+                                    <div className="button-group">
+                                        <button className="button success" onClick={() => handleApprove(a.id)}>Approve</button>
+                                        <button className="button secondary">Reject</button>
+                                    </div>
+                                </div>
+                            ))
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        function QRVerification() {
+            const [qrValue, setQrValue] = useState('');
+            const [result, setResult] = useState(null);
+
+            const handleVerify = () => {
+                if (qrValue) {
+                    setResult({
+                        vehicle: 'DL01AB1234',
+                        driver: 'Rajesh Kumar',
+                        contractor: 'ABC Corp',
+                        status: 'Valid',
+                        expiry: '2025-09-15',
+                        documents: 8
+                    });
+                }
+            };
+
+            return (
+                <div>
+                    <h1>QR Code Verification</h1>
+                    <div className="card" style={{ maxWidth: '500px' }}>
+                        <div className="form-group">
+                            <label>Enter or Scan QR Code</label>
+                            <input type="text" value={qrValue} onChange={(e) => setQrValue(e.target.value)} placeholder="VAPMS-QR-CODE-123456" />
+                        </div>
+                        <button className="button" style={{ width: '100%' }} onClick={handleVerify}>Verify QR</button>
+                    </div>
+                    {result && (
+                        <div className={`card ${result.status === 'Valid' ? 'success' : 'danger'}`} style={{ background: result.status === 'Valid' ? 'var(--bg-success)' : 'var(--bg-danger)', color: result.status === 'Valid' ? 'var(--text-success)' : 'var(--text-danger)', marginTop: '1rem' }}>
+                            <h2 style={{ margin: 0, marginBottom: '1rem' }}>✓ {result.status}</h2>
+                            <div style={{ display: 'grid', gap: '0.5rem', fontSize: '13px' }}>
+                                <div>Vehicle: {result.vehicle}</div>
+                                <div>Driver: {result.driver}</div>
+                                <div>Contractor: {result.contractor}</div>
+                                <div>Expiry: {result.expiry}</div>
+                                <div>Documents: {result.documents}/8</div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        function Reports() {
+            const reports = ['Registered Vehicles', 'Active Passes', 'Pending Approvals', 'Document Expiry', 'Driver Licenses', 'Gate Entry Log'];
+            
+            return (
+                <div>
+                    <h1>Reports</h1>
+                    <div className="grid">
+                        {reports.map((report, i) => (
+                            <div key={i} className="grid-card" style={{ textAlign: 'center', cursor: 'pointer', transition: '0.2s' }}>
+                                <div style={{ fontSize: '32px', marginBottom: '0.75rem' }}>📊</div>
+                                <h3 style={{ margin: 0, fontSize: '14px', fontWeight: '600' }}>{report}</h3>
+                                <button className="button" style={{ marginTop: '1rem', width: '100%' }}>Generate</button>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        }
+
+        function AdminPanel() {
+            const adminItems = [
+                { label: 'User Management', icon: '👥' },
+                { label: 'Department Master', icon: '🏢' },
+                { label: 'Contractor Master', icon: '💼' },
+                { label: 'Vehicle Type Master', icon: '🚗' },
+                { label: 'Approval Matrix', icon: '✅' },
+                { label: 'System Settings', icon: '⚙️' },
+                { label: 'Audit Logs', icon: '📋' },
+                { label: 'Backup & Restore', icon: '💾' },
+            ];
+
+            return (
+                <div>
+                    <h1>Admin Panel</h1>
+                    <div className="grid">
+                        {adminItems.map((item, i) => (
+                            <div key={i} className="grid-card" style={{ cursor: 'pointer' }}>
+                                <div style={{ fontSize: '32px', marginBottom: '0.75rem' }}>{item.icon}</div>
+                                <h3 style={{ margin: 0, fontSize: '14px', fontWeight: '600' }}>{item.label}</h3>
+                                <p style={{ margin: '0.5rem 0 0', fontSize: '12px', color: 'var(--text-secondary)' }}>Manage {item.label.toLowerCase()}</p>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        }
+
+        ReactDOM.render(<VAPMS />, document.getElementById('root'));
+    </script>
+</body>
+</html>
